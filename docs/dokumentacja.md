@@ -274,3 +274,14 @@ Wyniki w JSON można sprawdzić pod `http://localhost:8000/docs`, wywołując en
 Korzystaliśmy z ChatGPT jako narzędzia wspomagającego programowanie, analizę błędów, refaktoryzację kodu Python, projektowanie i optymalizację zapytań SQL. 
 Narzędzie wspierało również analizę i przetwarzanie zbioru danych, normalizację składników, przygotowanie danych treningowych 
 oraz dostrajanie (fine-tuning) modelu MiniLM opartego na architekturze BERT.
+
+
+## Uwagi praktyka i decyzja
+
+**Materiał:** D. Sculley i in. (Google), [Hidden Technical Debt in Machine Learning Systems](https://proceedings.neurips.cc/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf), NeurIPS 2015.
+
+**Co radzi praktyk:** Autorzy zwracają uwagę, że sam algorytm uczenia maszynowego stanowi jedynie niewielką część rzeczywistego systemu ML. Duże znaczenie mają również jakość danych, zależności między komponentami, infrastruktura oraz koszty późniejszego utrzymania systemu.
+
+**Jak to wygląda w naszym projekcie:** W ZjemTo mediana czasu generowania rankingu Top-10 dla katalogu 522 207 przepisów wyniosła 45,2711 ms w pięciu próbach, jednak działanie całej aplikacji zależy również od PostgreSQL, API, pamięci podręcznej Redis oraz komunikacji sieciowej. Znaczna część naszej pracy obejmowała przygotowanie danych, optymalizację zapytań SQL oraz integrację poszczególnych komponentów.
+
+**Nasza decyzja:** Zdecydowaliśmy się zachować wydajny algorytm TF-IDF z podobieństwem kosinusowym, zamiast zwiększać złożoność silnika rekomendacyjnego bez potwierdzonej potrzeby. W dalszym rozwoju projektu priorytetem będzie niezależna walidacja jakości rekomendacji, wersjonowanie powiązanych danych i macierzy TF-IDF oraz poprawa niezawodności całego systemu.
