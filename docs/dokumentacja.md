@@ -9,10 +9,10 @@ ZjemTo jest aplikacją dla osób, które szukają pomysłów na posiłki, chcą 
 
 ## 2. Dlaczego SI i dlaczego ta technika *(B · 7 pkt)*
 
-Gust kulinarny jest indywidualny i zmienia się z czasem. Trudno opisać go za pomocą ręcznie przygotowanych reguł,
-ponieważ użytkownik może lubić określone połączenia składników, kategorie lub rodzaje dań, a nie tylko pojedyncze produkty.
+Gust kulinarny jest indywidualny i zmienia się z czasem. Trudno opisać go za pomocą ręcznie przygotowanych reguł, ponieważ użytkownik może lubić określone połączenia składników, kategorie lub rodzaje dań, a nie tylko pojedyncze produkty.
 
-Wybraliśmy filtrowanie treściowe (content-based filtering) z reprezentacją TF-IDF i podobieństwem kosinusowym. Metoda pozwala porównywać profil użytkownika z opisami przepisów w tej samej przestrzeni cech i aktualizować profil po każdej nowej ocenie.Nie wymaga dużej liczby interakcji innych użytkowników aplikacji. 
+Wybraliśmy filtrowanie treściowe (content-based filtering) z reprezentacją TF-IDF i podobieństwem kosinusowym. Metoda pozwala porównywać profil użytkownika z opisami przepisów w tej samej przestrzeni cech i aktualizować profil po każdej nowej ocenie. Nie wymaga dużej liczby interakcji innych użytkowników aplikacji.
+
 Ranking według popularności nie zapewnia indywidualnego dopasowania, natomiast filtrowanie kolaboracyjne wymagałoby odpowiednio bogatej historii interakcji użytkowników.
 
 ## 3. Dane *(B · 8 pkt)*
@@ -23,7 +23,7 @@ Ranking według popularności nie zapewnia indywidualnego dopasowania, natomiast
 |---|---|
 | Przepisy (`recipes.csv`) | 522 517 rekordów, CSV |
 | Recenzje (`reviews.csv`) | 1 401 982 rekordy, CSV |
-| Macierz `X_tfidf.npz` w eksperymencie | 522 517 × 15 000, 20 423 323 niezerowe wartości |
+| Macierz `X_tfidf.npz` w eksperymencie | 522 207 × 15 000, 29 729 703 niezerowe wartości |
 | Dane przetworzone dla Smart Fridge | 522 207 przepisów, 4 878 297 rekordów wymagań składnikowych |
 | Grupy produktów Smart Fridge | 574 |
 
@@ -32,7 +32,6 @@ Dane przepisów zawierają m.in. nazwy, kategorie, słowa kluczowe, składniki, 
 Podczas analizy oryginalnego zbioru danych wykryto liczne problemy związane z jakością i kompletnością danych. Część rekordów zawierała brakujące wartości, niepoprawnie zapisane informacje oraz niespójności w strukturze danych. W celu poprawy jakości zbioru przeprowadzono dodatkowy web scraping serwisu Food.com, pozyskując brakujące informacje bezpośrednio ze stron przepisów. Następnie oczyszczono teksty i listy zapisane w składni R, obsłużono brakujące wartości, usunięto niepoprawne rekordy oraz ujednolicono nazwy składników.
 
 Do wektoryzacji wykorzystano kategorie, słowa kluczowe i oczyszczone składniki. Przetworzone przepisy przeniesiono do PostgreSQL, zachowując zgodność identyfikatorów z wierszami odpowiedniej macierzy TF-IDF.
-
 
 ## 4. Rozwiązanie *(A · 10 pkt, B · 5 pkt)*
 
@@ -111,29 +110,112 @@ Wstępnie w karcie projektu przewidziano RMSE. Ostateczny algorytm zwraca rankin
 - **Binary Jaccard** — podobieństwo zbiorów cech przepisu i dodatnich cech profilu, $J(A,B)=|A\cap B|/|A\cup B|$.
 - **TF-IDF + Cosine** — nasza metoda, uwzględniająca wagi cech i kierunek preferencji.
 
-| Przypadek / zbiór (150 profili, Top-10) | Punkt odniesienia: Most Popular | Binary Jaccard | Nasz system: TF-IDF + Cosine |
+| Metryka (150 profili, Top-10) | Most Popular | Binary Jaccard | TF-IDF + Cosine |
 |---|---:|---:|---:|
-| Średnie podobieństwo do profilu | 0,1136 | 0,3012 | **0,3936** |
-| Nowość (novelty) | 10,3585 | 19,2025 | **19,2689** |
-| Zróżnicowanie listy (ILD) | **0,9365** | 0,7550 | 0,6196 |
-| Unikalne polecone przepisy | 13 | 1 101 | **1 376** |
-| Pokrycie katalogu | 0,0025% | 0,2107% | **0,2633%** |
-| Mediana czasu | **0,0103 ms** | 16,2288 ms | 14,5049 ms |
-| 95. percentyl czasu | **0,0265 ms** | 25,8092 ms | 23,8120 ms |
+| Średnie podobieństwo do profilu | 0,0827 | 0,2274 | **0,2942** |
+| Nowość (novelty) | 10,3624 | **19,7147** | 19,6989 |
+| Zróżnicowanie listy (ILD) | **0,9720** | 0,8160 | 0,7371 |
+| Unikalne polecone przepisy | 14 | 1 110 | **1 409** |
+| Pokrycie katalogu | 0,0027% | 0,2126% | **0,2698%** |
+| Mediana czasu | **0,0126 ms** | 44,3132 ms | 37,0364 ms |
+| 95. percentyl czasu | **0,0235 ms** | 52,7451 ms | 44,4188 ms |
 
 Średnie podobieństwo oznacza średnią wartość cosinusa dla Top-10; ILD to 1 minus średnie podobieństwo par przepisów na liście. Nowość mierzy rzadkość poleconych przepisów na podstawie wygładzonej popularności ($-\log_2 p$), a pokrycie — udział unikalnych poleconych przepisów w katalogu.
 
-Nasz model uzyskał podobieństwo do profilu wyższe o 0,2800 od Most Popular i o 0,0924 od Binary Jaccard, oraz największe pokrycie katalogu i nowość. Kosztem większego dopasowania jest mniejsze zróżnicowanie pojedynczej listy. Podobieństwo kosinusowe jest równocześnie funkcją celu rankingu TF-IDF, dlatego nie jest niezależnym dowodem trafności przyszłych rekomendacji.
+Nasz model uzyskał podobieństwo do profilu wyższe o 0,2115 od Most Popular i o 0,0668 od Binary Jaccard oraz największe pokrycie katalogu. Binary Jaccard osiągnął nieznacznie większą nowość rekomendacji. Kosztem większego dopasowania jest mniejsze zróżnicowanie pojedynczej listy. Podobieństwo kosinusowe jest równocześnie funkcją celu rankingu TF-IDF, dlatego nie jest niezależnym dowodem trafności przyszłych rekomendacji.
 
 Źródło wyników: zapisane wykonanie `test.ipynb`.
 
+### Zadanie A — Uczciwość wyniku (26.11.2026)
+
+#### A1. Wynik obok punktu odniesienia — TAK
+
+Wszystkie trzy metody porównano na tych samych 150 profilach użytkowników, generując po 10 rekomendacji i stosując jednakowe metryki.
+
+Średnie podobieństwo kosinusowe wyniosło:
+
+- Most Popular: 0,0827.
+- Binary Jaccard: 0,2274.
+- TF-IDF + Cosine: 0,2942.
+
+Dowód: `test.ipynb`, końcowa tabela porównawcza.
+
+#### A2. Weryfikacja od zera — NIE WIEMY
+
+ZjemTo jest aplikacją wielokomponentową wymagającą odpowiedniego środowiska, danych i konfiguracji usług.
+
+Nie przeprowadzono pełnej weryfikacji odtwarzalności eksperymentu w nowym środowisku Google Colab.
+
+Dowód: `README.md` oraz wymagania dotyczące danych wejściowych w `test.ipynb`.
+
+#### A3. Test użyty raz — NIE WIEMY
+
+Algorytm rekomendacyjny nie jest modelem uczonym w sposób nadzorowany do przewidywania ocen.
+
+W eksperymencie zastosowano wagi +1,0 dla polubień oraz -0,3 dla odrzuceń. Nie przeprowadzono niezależnej walidacji doboru tych parametrów.
+
+Dowód: `test.ipynb`, parametry `LIKE_WEIGHT`, `DISLIKE_WEIGHT` oraz funkcja `make_profile()`.
+
+#### A4. Brak wycieku danych — NIE WIEMY
+
+Nie zastosowano klasycznego podziału danych na zbiór uczący i testowy. Macierz TF-IDF reprezentuje cały katalog dostępnych przepisów.
+
+Wcześniej ocenione przepisy są wykluczane z rekomendacji, jednak nie wydzielono niezależnych przyszłych ocen użytkowników do walidacji.
+
+Dowód: `test.ipynb`, funkcje `make_profile()` oraz `select_top_k()`.
+
+#### A5. Błąd uczący a testowy — NIE
+
+Algorytm rekomendacyjny nie wykorzystuje klasycznego procesu uczenia nadzorowanego z funkcją straty.
+
+Nie obliczono osobnych metryk na zbiorze uczącym i niezależnym zbiorze testowym.
+
+Dowód: `test.ipynb`, funkcje rekomendacyjne i procedura ewaluacji na 150 profilach.
+
+### Podsumowanie
+
+Nasz wynik stanowi uczciwe porównanie techniczne algorytmów na tych samych profilach i przy jednakowych metrykach, jednak bez niezależnej walidacji przyszłych ocen nie możemy potwierdzić większej rzeczywistej trafności rekomendacji.
+
 ## 6. Wymagania niefunkcjonalne *(A · 5 pkt)*
 
-**Wydajność:** lokalny benchmark `test.ipynb` wykorzystuje `time.perf_counter()` do pomiaru rankingu Top-10. Mediana wynosi 14,5 ms, a 95. percentyl 23,8 ms, co spełnia lokalny cel poniżej 1 s. Pomiar nie obejmuje budowy profilu, uruchomienia serwera, sieci, PostgreSQL ani renderowania strony. Zapytanie Smart Fridge sprawdzano również w PostgreSQL; w jednym teście z 17 produktami i filtracją alergenów trwało około 0,83 s, co nie jest czasem całego żądania HTTP.
+**Wydajność:** lokalny benchmark `test.ipynb` wykorzystuje `time.perf_counter()` do pomiaru rankingu Top-10. W eksperymencie przeprowadzonym na 150 profilach mediana wyniosła 37,0364 ms, a 95. percentyl 44,4188 ms. Dodatkowy pomiar wykonany w ramach zadania B1 na jednym profilu w pięciu próbach dał medianę 45,2711 ms. Oba wyniki spełniają lokalny cel poniżej 1 s. Pomiar nie obejmuje budowy profilu, uruchomienia serwera, sieci, PostgreSQL ani renderowania strony. Zapytanie Smart Fridge sprawdzano również w PostgreSQL; w jednym teście z 17 produktami i filtracją alergenów trwało około 0,83 s, co nie jest czasem całego żądania HTTP.
 
 **Obsługa błędów:** API waliduje dane wejściowe, zwraca 404 dla nieistniejącego użytkownika, 409 przy braku kalibracji, 422 dla błędnych danych i 503 przy niedostępności ML Engine. Brak kandydatów daje pustą listę. Niedostępność Redis powoduje przejście do zapytań do bazy. Hasła są haszowane przez Argon2.
 
 **Powtarzalność:** losowanie 150 profili używa ziarna 42. Przy tej samej macierzy, danych i konfiguracji ranking powinien być powtarzalny, z możliwymi różnicami przy remisach lub zmianie środowiska numerycznego. Czasy wykonania mogą się różnić. Kalibracja aplikacji wykorzystuje losowy wybór przepisów, a stan profilu zależy od kolejności ocen.
+
+### Zadanie B1 — Pomiar czasu generowania rekomendacji
+
+**Wymaganie:** Generowanie rankingu Top-10 w czasie poniżej 1 sekundy.
+
+**Wynik:** Mediana z 5 prób wyniosła 45,2711 ms (0,0452711 s). Wymaganie zostało spełnione w zakresie lokalnego rankingu rekomendacji.
+
+| Próba | Czas [ms] |
+|---|---:|
+| 1 | 64,5640 |
+| 2 | 43,6390 |
+| 3 | 45,2711 |
+| 4 | 44,2517 |
+| 5 | 48,4177 |
+| **Mediana** | **45,2711** |
+
+**Warunki pomiaru:**
+
+- Środowisko lokalne: Windows 11.
+- Procesor AMD, 16 procesorów logicznych.
+- CPU, bez wykorzystania GPU.
+- Macierz TF-IDF: 522 207 × 15 000.
+- Liczba niezerowych wartości: 29 729 703.
+- Liczba profili w tym pomiarze: 1.
+- Liczba prób: 5.
+- Liczba rekomendacji: Top-10.
+- Funkcja pomiarowa: `time.perf_counter()`.
+
+Pomiar obejmuje obliczenie podobieństwa kosinusowego, wykluczenie wcześniej ocenionych przepisów oraz wybór i uporządkowanie Top-10.
+
+Pomiar nie obejmuje ładowania macierzy, tworzenia profilu, komunikacji sieciowej, zapytań do PostgreSQL ani renderowania interfejsu.
+
+Dowód: `test.ipynb`, ostatnia komórka notatnika.
 
 ## 7. Ograniczenia *(E · 4 pkt)*
 
@@ -142,6 +224,12 @@ Nasz model uzyskał podobieństwo do profilu wyższe o 0,2800 od Most Popular i 
 - Znaczniki alergenów nie gwarantują bezpieczeństwa osobom z alergiami; użytkownik powinien sam zweryfikować skład.
 - Darmowy plan Azure może powodować opóźnienie pierwszego żądania po okresie bezczynności. Widoki zmaterializowane wymagają odświeżenia po zmianie danych.
 - Ewaluacja nie mierzy przewidywania przyszłych ocen. Kolejny krok to podział chronologiczny historii, niezależny zbiór testowy i metryki Recall@10 oraz NDCG@10. Można też dodać element eksploracji, ponowne szeregowanie dla różnorodności i prezentację nazw brakujących produktów.
+
+- Brak rzeczywistych danych dotyczących reakcji użytkowników na rekomendacje 
+systemu ZjemTo. 
+- Wykorzystanie ocen Food.com jako przybliżenia polubień i odrzuceń przepisów. 
+- Brak niezależnego zbioru testowego do oceny trafności rekomendacji. 
+- Brak możliwości porównania błędu uczącego i testowego.
 
 TF-IDF i filtrowanie treściowe nadal są użyteczne, zwłaszcza jako szybkie, interpretowalne metody bazowe. W bardziej rozbudowanych systemach stosuje się też embeddingi neuronowe, filtrowanie kolaboracyjne i rozwiązania hybrydowe. Nie oznacza to, że klasyczna metoda jest nieprzydatna.
 
